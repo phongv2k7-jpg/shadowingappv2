@@ -178,11 +178,12 @@
 
     .status-toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: #27272a; color: #fff; padding: 7px 14px; border-radius: 99px; font-size: 12px; z-index: 100; border: 1px solid var(--border-subtle); max-width: 90%; text-align: center; }
 
-/* ==================== DESKTOP / PC WIDE LAYOUT (>= 900px) ==================== */
+    
+/* ==================== DESKTOP / PC WIDE LAYOUT (>= 900px) - TỶ LỆ 7:3 ==================== */
     @media (min-width: 900px) {
       .app-container {
-        max-width: 1380px;
-        padding: 0 24px;
+        max-width: 1520px;
+        padding: 0 20px;
       }
 
       /* 1. Trang chủ */
@@ -227,11 +228,11 @@
         margin: 16px auto;
       }
 
-      /* 3. Phòng luyện tập Studio: Vừa khít chiều cao màn hình Laptop, không che chữ */
+      /* 3. Phòng luyện tập Studio: Chia chuẩn tỷ lệ 7:3 (70% Video & Luyện tập | 30% Phụ đề) */
       #view-studio {
         height: 100vh;
         display: grid !important;
-        grid-template-columns: minmax(0, 1.3fr) minmax(380px, 1fr);
+        grid-template-columns: minmax(0, 7fr) minmax(300px, 3fr);
         grid-template-rows: auto auto auto 1fr auto;
         grid-template-areas:
           "header header"
@@ -239,7 +240,7 @@
           "controls list"
           "practice list"
           "dock list";
-        column-gap: 20px;
+        column-gap: 18px;
         padding-bottom: 14px;
       }
       #view-studio.hidden { display: none !important; }
@@ -248,16 +249,16 @@
         grid-area: header;
         padding: 10px 4px;
       }
-      #studio-title { max-width: 720px !important; font-size: 16px !important; }
+      #studio-title { max-width: 820px !important; font-size: 16px !important; }
 
-      /* Giới hạn chiều cao video để luôn chừa đủ chỗ cho câu thoại & bảng điểm bên dưới */
+      /* Khung video rộng 70% bên trái, tỷ lệ thoáng mắt */
       .studio-video-wrap {
         grid-area: video;
         padding-top: 0 !important;
-        height: clamp(220px, 34vh, 330px);
+        height: clamp(260px, 42vh, 420px);
         border-radius: 14px;
         overflow: hidden;
-        margin-top: 10px;
+        margin-top: 8px;
         border: 1px solid var(--border-subtle);
       }
 
@@ -272,27 +273,27 @@
 
       #studio-panel-practice {
         grid-area: practice;
-        padding: 10px 4px 12px 0;
+        padding: 10px 4px 10px 0;
         overflow-y: auto;
       }
       .target-words { font-size: 20px; gap: 6px; }
       .ipa-text { font-size: 13.5px; }
       .vi-text { font-size: 14.5px; }
 
-      /* Cột phải: Danh sách câu thoại cao bằng toàn bộ cột trái */
+      /* Cột phải 30%: Danh sách phụ đề gọn nhẹ bên cạnh */
       #studio-panel-list {
         grid-area: list;
         display: flex !important;
-        margin-top: 10px;
+        margin-top: 8px;
         background: var(--bg-card);
         border: 1px solid var(--border-subtle);
         border-radius: 14px;
-        padding: 14px;
+        padding: 12px;
         overflow-y: auto;
       }
       #studio-panel-list.hidden { display: flex !important; }
 
-      /* Thanh thu âm dock nằm gọn ở đáy cột trái, không bay đè lên chữ */
+      /* Thanh thu âm dock giữ nguyên toàn bộ phím cũ của app, căn giữa đáy cột 70% */
       .recording-dock {
         grid-area: dock;
         position: static !important;
