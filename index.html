@@ -291,18 +291,22 @@
       .ipa-text { font-size: 14px; margin-top: 4px; }
       .vi-text { font-size: 15px; margin-top: 4px; }
 
-      /* Thanh nút bấm thu âm nằm gọn ngay dưới thẻ câu / bảng điểm */
+      /* Ghim cố định thanh nút thu âm ở đáy cột trái (70%) khi cuộn trang */
       .recording-dock {
         grid-area: dock;
-        position: static !important;
+        position: sticky !important;
+        bottom: 14px;
         transform: none !important;
         width: 100%;
         max-width: 100%;
-        border-radius: 14px;
+        border-radius: 16px;
         padding: 10px 28px;
-        margin-top: 4px;
+        margin-top: 8px;
         border: 1px solid var(--border-subtle);
-        background: var(--bg-card);
+        background: rgba(20, 21, 28, 0.94);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+        z-index: 35;
       }
 
       /* Cột phải 30%: Ghim cố định (sticky) vừa khít chiều cao màn hình, cuộn độc lập */
