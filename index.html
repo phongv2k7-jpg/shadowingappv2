@@ -291,17 +291,17 @@
       .ipa-text { font-size: 14px; margin-top: 4px; }
       .vi-text { font-size: 15px; margin-top: 4px; }
 
-      /* Ghim cố định thanh nút thu âm ở đáy cột trái (70%) khi cuộn trang */
-      .recording-dock {
+     .recording-dock {
         grid-area: dock;
         position: sticky !important;
+        left: 0 !important;
         bottom: 14px;
         transform: none !important;
-        width: 100%;
-        max-width: 100%;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 8px 0 0 0 !important;
         border-radius: 16px;
         padding: 10px 28px;
-        margin-top: 8px;
         border: 1px solid var(--border-subtle);
         background: rgba(20, 21, 28, 0.94);
         backdrop-filter: blur(12px);
