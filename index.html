@@ -1529,14 +1529,18 @@ window.toggleRecording = async () => {
     (entry.meanings || []).forEach(m => {
       const div = document.createElement("div");
       div.style.marginBottom = "14px";
+      const safeEx = (m.exEn || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
       div.innerHTML = `
         <div class="dict-pos">${m.pos || ""}</div>
         <div class="dict-vi-meaning">${m.vi || ""}</div>
         ${m.enDef ? `<div class="dict-en-def">${m.enDef}</div>` : ""}
         ${m.exEn ? `
-          <div class="dict-example-box">
-            <div class="dict-ex-en">${m.exEn}</div>
-            ${m.exVi ? `<div class="dict-ex-vi">${m.exVi}</div>` : ""}
+          <div class="dict-example-box" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+            <div style="flex:1;">
+              <div class="dict-ex-en">${m.exEn}</div>
+              ${m.exVi ? `<div class="dict-ex-vi">${m.exVi}</div>` : ""}
+            </div>
+            <button class="pill-ctrl" style="flex-shrink:0;" onclick="speakDictExample('${safeEx}')" title="Nghe câu ví dụ">🔊</button>
           </div>
         ` : ""}
       `;
@@ -1547,12 +1551,21 @@ window.toggleRecording = async () => {
     box.classList.remove("hidden");
   }
 
+  window.speakDictExample = (sentence) => {
+    if (!sentence) return;
+    speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(sentence);
+    utter.lang = "en-US";
+    utter.rate = 0.88;
+    speechSynthesis.speak(utter);
+  };
+
   window.speakDictWord = () => {
+    speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(currentDictWord);
     utter.lang = "en-US"; utter.rate = 0.85;
     speechSynthesis.speak(utter);
   };
-
   window.closeDictModal = () => {
     document.getElementById("dict-backdrop").classList.add("hidden");
   };
