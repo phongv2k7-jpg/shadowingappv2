@@ -1219,8 +1219,64 @@ window.toggleRecording = async () => {
     if (userAudioUrl) playUserRecording();
   }
 
-  window.playUserRecording = () => {
-    if (!userAudioUrl) { showToast("Bạn chưa thu âm câu này!"); return; }
+  let standaloneRec = null, isStandaloneRec = false, standaloneChunks = [];
+
+  window.playUserRecording = async () => {
+    if (isRecording) {
+      showToast("⚠️ Đang chấm điểm, hãy bấm dừng nút micro tím trước!");
+      return;
+    }
+
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    const labelEl = document.getElementById("user-audio-label");
+    const dockHeadphoneBtn = document.querySelector('.recording-dock button[onclick="playUserRecording()"]');
+
+    // Trên máy tính: phát lại ngay bản thu song song lúc chấm điểm (nếu có)
+    if (!isMobile && userAudioUrl && !isStandaloneRec) {
+      startAudioPlayback(userAudioUrl, labelEl);
+      return;
+    }
+
+    // Trên điện thoại (hoặc khi chưa có file thu): bấm lần 1 để ghi âm, bấm lần 2 để dừng & nghe lại
+    if (!isStandaloneRec) {
+      try {
+        if (player && typeof player.pauseVideo === "function") player.pauseVideo();
+        if (userAudioPlayer) { userAudioPlayer.pause(); userAudioPlayer.currentTime = 0; }
+        clearInterval(audioCountdownTimer);
+
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        standaloneRec = new MediaRecorder(stream);
+        standaloneChunks = [];
+
+        standaloneRec.ondataavailable = e => {
+          if (e.data && e.data.size > 0) standaloneChunks.push(e.data);
+        };
+
+        standaloneRec.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          if (standaloneChunks.length > 0) {
+            userAudioUrl = URL.createObjectURL(new Blob(standaloneChunks, { type: standaloneRec.mimeType || "audio/webm" }));
+            startAudioPlayback(userAudioUrl, labelEl);
+          }
+        };
+
+        standaloneRec.start(150);
+        isStandaloneRec = true;
+        if (labelEl) labelEl.textContent = "Dừng ghi";
+        if (dockHeadphoneBtn) dockHeadphoneBtn.textContent = "⏹";
+        showToast("🎙️ Đang thu giọng bạn... Đọc xong bấm lại nút ⏹ để nghe!");
+      } catch (err) {
+        showToast("⚠️ Không mở được Micro: " + err.message);
+      }
+    } else {
+      isStandaloneRec = false;
+      if (labelEl) labelEl.textContent = "Tự nói";
+      if (dockHeadphoneBtn) dockHeadphoneBtn.textContent = "🎧";
+      if (standaloneRec && standaloneRec.state !== "inactive") standaloneRec.stop();
+    }
+  };
+
+  function startAudioPlayback(url, labelEl) {
     if (player && typeof player.pauseVideo === "function") player.pauseVideo();
     if (userAudioPlayer) {
       userAudioPlayer.pause();
@@ -1228,9 +1284,7 @@ window.toggleRecording = async () => {
     }
     clearInterval(audioCountdownTimer);
 
-    userAudioPlayer = new Audio(userAudioUrl);
-    const labelEl = document.getElementById("user-audio-label");
-
+    userAudioPlayer = new Audio(url);
     userAudioPlayer.onloadedmetadata = () => {
       let rem = Math.ceil(userAudioPlayer.duration || 1);
       if (labelEl) labelEl.textContent = `00:${rem < 10 ? "0" + rem : rem}`;
@@ -1246,7 +1300,7 @@ window.toggleRecording = async () => {
       userAudioPlayer = null;
     };
     userAudioPlayer.play();
-  };
+  }
 
   // ==================== LUYỆN TỪ LẺ (MIỄN PHÍ VÔ HẠN QUA WEB SPEECH API) ====================
   function phoneticKey(w) {
