@@ -1045,18 +1045,21 @@ Return strictly valid JSON with this exact schema:
   }
 
   // ==================== NHẬN DIỆN GIỌNG NÓI MIỄN PHÍ VÔ HẠN (WEB SPEECH API) ====================
-  window.toggleRecording = async () => {
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) {
-      showToast("⚠️ Trình duyệt này không hỗ trợ nhận diện giọng nói miễn phí. Hãy dùng Google Chrome hoặc Edge!");
-      return;
-    }
+window.toggleRecording = async () => {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    showToast("⚠️ Trình duyệt này không hỗ trợ nhận diện giọng nói. Hãy mở bằng Google Chrome!");
+    return;
+  }
 
-    if (!isRecording) {
-      if (player && player.pauseVideo) player.pauseVideo();
-      if (userAudioPlayer) { userAudioPlayer.pause(); userAudioPlayer.currentTime = 0; }
+  if (!isRecording) {
+    if (player && player.pauseVideo) player.pauseVideo();
+    if (userAudioPlayer) { userAudioPlayer.pause(); userAudioPlayer.currentTime = 0; }
 
-      // Thu âm song song nhẹ để phát lại giọng tự nói (nếu trình duyệt cho phép)
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+    // Chỉ thu âm song song trên máy tính; trên điện thoại nhường 100% micro cho nhận diện giọng nói
+    if (!isMobile) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         mediaRecorder = new MediaRecorder(stream);
@@ -1070,62 +1073,64 @@ Return strictly valid JSON with this exact schema:
           stream.getTracks().forEach(t => t.stop());
         };
         mediaRecorder.start(200);
-      } catch (e) {
-        // Nếu trình duyệt mobile chỉ cho 1 luồng mic, ưu tiên 100% cho SpeechRecognition
-        mediaRecorder = null;
-      }
-
-      recognizedText = "";
-      finalSpeechText = "";
-      recordStartTime = Date.now();
-
-      recognition = new SpeechRec();
-      recognition.lang = "en-US";
-      recognition.continuous = true;
-      recognition.interimResults = true;
-
-      recognition.onresult = (e) => {
-        let interim = "";
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          if (e.results[i].isFinal) finalSpeechText += e.results[i][0].transcript + " ";
-          else interim += e.results[i][0].transcript;
-        }
-        recognizedText = (finalSpeechText + interim).trim();
-      };
-
-      recognition.onerror = (e) => {
-        if (e.error === "not-allowed") showToast("⚠️ Bạn chưa cấp quyền Micro cho trang web!");
-      };
-
-      recognition.onend = () => {
-        isRecording = false;
-        document.getElementById("mic-btn").classList.remove("recording");
-        document.getElementById("mic-btn").textContent = "🎙️";
-        if (mediaRecorder && mediaRecorder.state !== "inactive") {
-          try { mediaRecorder.stop(); } catch (e) {}
-        }
-        const spokenDurationSec = Math.max(0.5, (Date.now() - recordStartTime) / 1000);
-        evaluatePronunciation(spokenDurationSec);
-      };
-
-      try {
-        recognition.start();
-        isRecording = true;
-        document.getElementById("mic-btn").classList.add("recording");
-        document.getElementById("mic-btn").textContent = "⏹";
-      } catch (err) {
-        showToast("⚠️ Không thể bật nhận diện giọng nói: " + err.message);
-      }
+      } catch (e) { mediaRecorder = null; }
     } else {
+      mediaRecorder = null;
+      userAudioUrl = null;
+    }
+
+    recognizedText = "";
+    finalSpeechText = "";
+    recordStartTime = Date.now();
+
+    recognition = new SpeechRec();
+    recognition.lang = "en-US";
+    recognition.continuous = !isMobile;
+    recognition.interimResults = true;
+
+    recognition.onresult = (e) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) finalSpeechText += e.results[i][0].transcript + " ";
+        else interim += e.results[i][0].transcript;
+      }
+      recognizedText = (finalSpeechText + interim).trim();
+    };
+
+    recognition.onerror = (e) => {
+      if (e.error === "not-allowed") showToast("⚠️ Bạn chưa cấp quyền Micro cho Google Chrome!");
+      else if (e.error !== "no-speech" && e.error !== "aborted") showToast("⚠️ Lỗi nhận diện: " + e.error);
+    };
+
+    recognition.onend = () => {
       isRecording = false;
       document.getElementById("mic-btn").classList.remove("recording");
       document.getElementById("mic-btn").textContent = "🎙️";
-      if (recognition) { try { recognition.stop(); } catch (e) {} }
       if (mediaRecorder && mediaRecorder.state !== "inactive") {
         try { mediaRecorder.stop(); } catch (e) {}
       }
+      const spokenDurationSec = Math.max(0.5, (Date.now() - recordStartTime) / 1000);
+      evaluatePronunciation(spokenDurationSec);
+    };
+
+    try {
+      recognition.start();
+      isRecording = true;
+      document.getElementById("mic-btn").classList.add("recording");
+      document.getElementById("mic-btn").textContent = "⏹";
+    } catch (err) {
+      showToast("⚠️ Không thể bật micro: " + err.message);
     }
-  };
+  } else {
+    isRecording = false;
+    document.getElementById("mic-btn").classList.remove("recording");
+    document.getElementById("mic-btn").textContent = "🎙️";
+    if (recognition) { try { recognition.stop(); } catch (e) {} }
+    if (mediaRecorder && mediaRecorder.state !== "inactive") {
+      try { mediaRecorder.stop(); } catch (e) {}
+    }
+  }
+};
 
   function evaluatePronunciation(userDuration) {
     const s = currentVideo.sentences[currentSentenceIdx];
