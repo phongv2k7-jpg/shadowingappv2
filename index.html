@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f0f13" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <title>ShadowTube AI</title>
+  <style>
+    :root {
+      --bg-main: #0f0f13; --bg-card: #1a1b23; --bg-elevated: #252732;
+      --accent-amber: #e5a96d; --accent-purple: #8b5cf6;
+      --accent-green: #22c55e; --accent-red: #ef4444; --accent-blue: #3b82f6;
+      --text-primary: #f4f4f6; --text-secondary: #9ca3af; --border-subtle: #2e303d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg-main); color: var(--text-primary); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+    .app-container { max-width: 540px; width: 100%; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; position: relative; }
+    .hidden { display: none !important; }
+
+    /* Top Bar */
+    .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; position: sticky; top: 0; background: rgba(15,15,19,0.92); backdrop-filter: blur(10px); z-index: 20; }
+    .brand-title { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-secondary); display: inline-block; }
+    .sync-dot.online { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+    .top-actions { display: flex; gap: 8px; align-items: center; }
+    .icon-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--bg-elevated); border: none; color: var(--text-primary); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; overflow: hidden; flex-shrink: 0; }
+    .icon-btn.highlight { background: rgba(229, 169, 109, 0.18); color: var(--accent-amber); border: 1px solid rgba(229, 169, 109, 0.4); }
+    .auth-pill { background: var(--bg-elevated); border: 1px solid var(--border-subtle); color: var(--text-primary); padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+    .avatar-img { width: 22px; height: 22px; border-radius: 50%; }
+
+    /* Search & Resume */
+    .search-box { margin: 0 16px 12px; position: relative; }
+    .search-box input { width: 100%; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 99px; padding: 11px 16px 11px 40px; color: var(--text-primary); font-size: 14px; outline: none; }
+    .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); font-size: 15px; }
+
+    .resume-card { margin: 0 16px 14px; background: var(--bg-card); border-radius: 14px; padding: 10px; display: flex; gap: 12px; align-items: center; border: 1px solid var(--border-subtle); cursor: pointer; }
+    .resume-thumb { width: 110px; height: 62px; border-radius: 8px; object-fit: cover; background: #000; flex-shrink: 0; }
+    .resume-info { flex: 1; min-width: 0; }
+    .resume-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 6px; }
+    .resume-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
+    .progress-mini { width: 64px; height: 5px; background: var(--bg-elevated); border-radius: 4px; overflow: hidden; }
+    .progress-mini-fill { height: 100%; background: var(--accent-green); width: 0%; transition: width 0.3s; }
+
+    /* Chips & Feed */
+    .chips-row { display: flex; gap: 8px; padding: 0 16px 14px; overflow-x: auto; scrollbar-width: none; }
+    .chips-row::-webkit-scrollbar { display: none; }
+    .chip { padding: 7px 14px; border-radius: 99px; background: var(--bg-card); color: var(--text-secondary); font-size: 13px; font-weight: 500; border: 1px solid var(--border-subtle); white-space: nowrap; cursor: pointer; }
+    .chip.active { background: var(--text-primary); color: var(--bg-main); font-weight: 600; }
+
+    .video-list { padding: 0 16px 90px; display: flex; flex-direction: column; gap: 14px; }
+    .video-item { display: flex; gap: 12px; cursor: pointer; }
+    .thumb-wrap { position: relative; width: 148px; height: 84px; border-radius: 10px; overflow: hidden; flex-shrink: 0; background: #000; }
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .duration-badge { position: absolute; bottom: 5px; right: 5px; background: rgba(0,0,0,0.8); padding: 2px 5px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+    .progress-bar-thumb { position: absolute; bottom: 0; left: 0; height: 3px; background: var(--accent-green); }
+    .video-details { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+    .video-title { font-size: 14px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px; }
+    .video-channel { font-size: 12px; color: var(--text-secondary); margin-bottom: 2px; }
+    .video-stats { font-size: 11px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+    .cc-tag { border: 1px solid var(--accent-purple); color: #c4b5fd; padding: 0 4px; border-radius: 3px; font-size: 9px; }
+
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 540px; background: rgba(20, 21, 28, 0.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-around; padding: 8px 0 12px; z-index: 30; }
+    .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-secondary); font-size: 11px; cursor: pointer; background: none; border: none; }
+    .nav-item.active { color: var(--text-primary); }
+    .nav-pill { padding: 4px 16px; border-radius: 99px; font-size: 16px; }
+    .nav-item.active .nav-pill { background: rgba(139, 92, 246, 0.25); color: #c4b5fd; }
+
+    /* Import View */
+    .import-header { display: flex; align-items: center; padding: 14px 16px; gap: 16px; }
+    .import-title { font-size: 18px; font-weight: 600; flex: 1; text-align: center; margin-right: 38px; }
+    .import-body { padding: 8px 16px 40px; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+    .amber-input { width: 100%; background: var(--bg-card); border: 1.5px solid var(--accent-amber); border-radius: 12px; padding: 14px 16px; color: var(--text-primary); font-size: 14px; outline: none; }
+    .dark-input-group { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .dark-input-row { display: flex; align-items: center; gap: 10px; }
+    .dark-input-group input { background: none; border: none; color: var(--text-primary); width: 100%; outline: none; font-size: 13.5px; }
+    .btn-amber-full { width: 100%; background: var(--accent-amber); color: #1a1208; border: none; border-radius: 12px; padding: 15px; font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-amber-full:disabled { opacity: 0.6; cursor: not-allowed; }
+    .helper-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 13px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.55; }
+    .ai-loading-box { background: rgba(139, 92, 246, 0.12); border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 12px; padding: 16px; text-align: center; }
+    .spinner { width: 28px; height: 28px; border: 3px solid rgba(139,92,246,0.3); border-top-color: var(--accent-purple); border-radius: 50%; animation: spin 0.9s linear infinite; margin: 0 auto 10px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Studio View */
+    #view-studio { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    .studio-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; background: var(--bg-main); border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; }
+    .studio-video-wrap { position: relative; width: 100%; padding-top: 42%; background: #000; flex-shrink: 0; }
+    .studio-video-wrap iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
+    .video-controls-bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; background: var(--bg-card); border-bottom: 1px solid var(--border-subtle); font-size: 12px; gap: 4px; flex-wrap: wrap; flex-shrink: 0; }
+    .pill-ctrl { background: var(--bg-elevated); border: 1px solid var(--border-subtle); color: var(--text-primary); padding: 4px 8px; border-radius: 8px; font-size: 11px; cursor: pointer; }
+    .pill-ctrl.active { border-color: var(--accent-purple); color: #c4b5fd; background: rgba(139, 92, 246, 0.15); }
+
+    /* 2 Tabs Bar & Scroll Panels */
+    .studio-tabs { display: flex; background: var(--bg-card); border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; }
+    .studio-tab-btn { flex: 1; padding: 9px 8px; background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-secondary); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .studio-tab-btn.active { color: var(--accent-amber); border-bottom-color: var(--accent-amber); background: rgba(229, 169, 109, 0.06); }
+    .studio-tab-panel { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 10px 12px 150px; display: flex; flex-direction: column; gap: 10px; }
+
+    .active-sentence-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 12px; }
+    .sentence-counter { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; gap: 6px; }
+    .time-tuner { display: flex; align-items: center; gap: 6px; font-size: 11px; background: var(--bg-elevated); padding: 3px 8px; border-radius: 6px; }
+    .time-tuner button { background: none; border: none; color: var(--accent-amber); font-weight: 700; cursor: pointer; padding: 0 4px; }
+    .target-words { font-size: 17px; font-weight: 700; line-height: 1.5; margin-bottom: 4px; display: flex; flex-wrap: wrap; gap: 5px; transition: filter 0.2s; }
+    .word-token { padding: 2px 6px; border-radius: 6px; cursor: pointer; border-bottom: 1.5px dashed rgba(255,255,255,0.22); transition: background 0.15s; }
+    .word-token:hover { background: rgba(255,255,255,0.08); }
+    .word-token.correct { color: #4ade80; background: rgba(34, 197, 94, 0.14); border-bottom: 2px solid #22c55e; }
+    .word-token.wrong { color: #f87171; background: rgba(239, 68, 68, 0.18); border-bottom: 2px wavy #ef4444; }
+    .ipa-text { font-size: 12px; color: var(--accent-amber); margin-bottom: 3px; }
+    .vi-text { font-size: 13px; color: var(--text-secondary); line-height: 1.35; }
+
+    /* Score Card */
+    .trancy-score-card { background: #142220; border: 1px solid rgba(34, 197, 94, 0.35); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .pace-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .pace-headline { font-size: 14px; font-weight: 700; color: #f4f4f6; }
+    .score-pill-green { background: rgba(34, 197, 94, 0.2); color: #4ade80; font-weight: 800; font-size: 14px; padding: 4px 10px; border-radius: 99px; }
+    .pace-tag { background: #263533; color: #e2e8f0; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
+    .pace-tag.fast { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .pace-tag.good { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .pace-advice { font-size: 11.5px; color: #cbd5e1; line-height: 1.4; margin-top: 2px; }
+    .heard-preview { font-size: 11.5px; color: #94a3b8; background: rgba(0,0,0,0.25); padding: 6px 8px; border-radius: 8px; }
+
+    .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .metric-box { background: rgba(0, 0, 0, 0.25); padding: 5px 2px; border-radius: 8px; text-align: center; }
+    .metric-val { font-size: 12.5px; font-weight: 700; color: #fff; }
+    .metric-name { font-size: 10px; color: var(--text-secondary); margin-top: 1px; }
+
+    .action-circles-row { display: flex; justify-content: space-around; align-items: center; padding: 2px 0; }
+    .circle-action { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; color: #e2e8f0; font-size: 11px; cursor: pointer; }
+    .circle-icon { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-blue); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+
+    .btn-practice-wrong { width: 100%; background: rgba(34, 197, 94, 0.16); border: 1px solid rgba(34, 197, 94, 0.45); color: #4ade80; border-radius: 99px; padding: 8px; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+    /* Sub List */
+    .sub-item { padding: 10px 12px; border-radius: 12px; background: var(--bg-card); border: 1px solid transparent; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .sub-item.active { border-color: var(--accent-purple); background: rgba(139, 92, 246, 0.08); }
+    .sub-score-tag { font-size: 11px; font-weight: 700; color: var(--accent-green); background: rgba(34,197,94,0.12); padding: 2px 7px; border-radius: 99px; flex-shrink: 0; }
+
+    /* Recording Dock */
+    .recording-dock { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 540px; background: rgba(20, 21, 28, 0.96); border-top: 1px solid var(--border-subtle); padding: 10px 16px 16px; display: flex; align-items: center; justify-content: space-between; z-index: 40; }
+    .dock-btn { width: 42px; height: 42px; border-radius: 50%; background: var(--bg-elevated); border: 1px solid var(--border-subtle); color: var(--text-primary); display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; }
+    .mic-btn { width: 58px; height: 58px; border-radius: 50%; background: var(--accent-purple); border: none; color: #fff; font-size: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .mic-btn.recording { background: var(--accent-red); animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.6); } 70% { box-shadow: 0 0 0 12px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
+
+    /* OVERLAY 1: WORD PRONUNCIATION DRILL */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(10, 12, 16, 0.94); z-index: 60; display: flex; flex-direction: column; max-width: 540px; margin: 0 auto; }
+    .drill-header { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--border-subtle); }
+    .drill-nav-pill { margin: 14px 16px 0; background: #1c242b; border-radius: 12px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
+    .drill-card { margin: 16px; background: #1c242b; border-radius: 18px; padding: 32px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; border: 1px solid var(--border-subtle); }
+    .drill-word-big { font-size: 38px; font-weight: 800; color: #fff; letter-spacing: 0.5px; }
+    .drill-ipa { font-size: 16px; color: var(--accent-amber); }
+    .drill-listen-btn { background: #2c3842; border: none; color: #fff; padding: 9px 20px; border-radius: 99px; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+    .drill-mic-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; }
+    .drill-mic-big { width: 68px; height: 68px; border-radius: 50%; background: var(--accent-green); border: none; color: #052e16; font-size: 26px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .drill-mic-big.recording { background: var(--accent-red); color: #fff; }
+    .drill-result-box { margin: 0 16px 24px; background: linear-gradient(145deg, #1b222c, #151921); border-radius: 18px; padding: 16px; border: 1px solid rgba(139, 92, 246, 0.35); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45); }
+    .drill-compare-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: rgba(15, 15, 19, 0.65); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 12px; margin-top: 8px; font-size: 14px; }
+    .drill-btn-group { display: flex; gap: 10px; margin-top: 14px; }
+    .compare-btn { flex: 1; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14); color: #f4f4f6; padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: transform 0.12s, background 0.15s; }
+    .compare-btn:active { transform: scale(0.97); background: rgba(255, 255, 255, 0.12); }
+    .next-btn-green { flex: 1.2; background: linear-gradient(135deg, #22c55e, #16a34a); border: none; color: #ffffff; padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35); transition: transform 0.12s; }
+    .next-btn-green:active { transform: scale(0.97); }
+
+    /* OVERLAY 2: MINI DICTIONARY SHEET */
+    .dict-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); z-index: 70; display: flex; align-items: flex-end; justify-content: center; }
+    .dict-sheet { width: 100%; max-width: 540px; max-height: 78vh; background: #181a20; border-top-left-radius: 20px; border-top-right-radius: 20px; border-top: 1px solid var(--border-subtle); padding: 16px 18px 28px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .dict-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-subtle); padding-bottom: 10px; }
+    .dict-word-title { font-size: 26px; font-weight: 800; color: #fff; }
+    .dict-ipa-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+    .us-badge { background: var(--bg-elevated); color: var(--text-secondary); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+    .dict-pos { color: #60a5fa; font-weight: 700; font-size: 13px; margin-top: 6px; }
+    .dict-vi-meaning { font-size: 16px; font-weight: 700; color: #f4f4f6; margin-top: 4px; }
+    .dict-en-def { font-size: 13.5px; color: var(--text-secondary); line-height: 1.45; margin-top: 4px; }
+    .dict-example-box { background: var(--bg-card); border-left: 3px solid var(--accent-purple); padding: 10px 12px; border-radius: 8px; margin-top: 8px; }
+    .dict-ex-en { font-size: 13.5px; color: #e2e8f0; font-style: italic; }
+    .dict-ex-vi { font-size: 12.5px; color: var(--text-secondary); margin-top: 4px; }
+
+    .status-toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: #27272a; color: #fff; padding: 7px 14px; border-radius: 99px; font-size: 12px; z-index: 100; border: 1px solid var(--border-subtle); max-width: 90%; text-align: center; }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <div id="toast" class="status-toast hidden"></div>
+
+  <!-- VIEW 1: BROWSE HOME -->
+  <div id="view-home">
+    <div class="top-bar">
+      <div class="brand-title">ShadowTube AI <span class="sync-dot" id="sync-dot" title="Trạng thái đồng bộ"></span></div>
+      <div class="top-actions">
+        <button class="auth-pill" id="auth-btn" onclick="handleAuthClick()">👤 Đăng nhập</button>
+        <button class="icon-btn highlight" onclick="switchView('view-import')" title="Quét link YouTube bằng AI">＋</button>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="home-search" placeholder="Tìm video luyện shadowing..." oninput="renderVideoList()" />
+    </div>
+
+    <div class="resume-card" id="resume-card" onclick="resumeLastVideo()">
+      <img class="resume-thumb" id="resume-thumb" src="" alt="thumb" />
+      <div class="resume-info">
+        <div class="resume-title" id="resume-title">Đang tải...</div>
+        <div class="resume-meta">
+          <span id="resume-step">▶ Tiếp tục học</span>
+          <div class="progress-mini"><div class="progress-mini-fill" id="resume-bar"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chips-row">
+      <div class="chip active" onclick="setFilter('All', this)">Tất cả</div>
+      <div class="chip" onclick="setFilter('TED', this)">TED Talks</div>
+      <div class="chip" onclick="setFilter('Daily', this)">Daily Vlog</div>
+      <div class="chip" onclick="setFilter('AI Scan', this)">AI đã quét</div>
+    </div>
+
+    <div class="video-list" id="video-list"></div>
+
+    <div class="bottom-nav">
+      <button class="nav-item active" onclick="switchView('view-home')"><div class="nav-pill">▶</div><span>Video</span></button>
+      <button class="nav-item" onclick="switchView('view-import')"><div class="nav-pill">✨</div><span>AI Quét Link</span></button>
+      <button class="nav-item" onclick="forceCloudSync()"><div class="nav-pill">☁️</div><span>Đồng bộ</span></button>
+    </div>
+  </div>
+
+  <!-- VIEW 2: 1-CLICK AI YOUTUBE SCANNER -->
+  <div id="view-import" class="hidden">
+    <div class="import-header">
+      <button class="icon-btn" onclick="switchView('view-home')">←</button>
+      <div class="import-title">AI Quét Video YouTube</div>
+    </div>
+    <div class="import-body">
+      <div class="dark-input-group">
+        <div style="font-size:11.5px;color:var(--accent-amber);font-weight:600;">🔑 Gemini API Key (Chỉ dùng khi quét video YouTube mới)</div>
+        <div class="dark-input-row">
+          <input type="password" id="gemini-key-input" placeholder="Dán Gemini API Key vào đây 1 lần duy nhất" onchange="saveApiKey()" />
+        </div>
+      </div>
+
+      <input type="text" id="imp-url" class="amber-input" placeholder="🔗 Dán link YouTube bất kỳ (https://youtu.be/...)" />
+
+      <button class="btn-amber-full" id="ai-scan-btn" onclick="scanYouTubeWithAI()">✨ AI Quét Video & Ngắt Câu Chuẩn</button>
+
+      <div class="ai-loading-box hidden" id="ai-loading">
+        <div class="spinner"></div>
+        <div style="font-size:14px;font-weight:600;color:#c4b5fd;margin-bottom:4px;">Gemini AI đang xem & nghe video...</div>
+        <div style="font-size:12px;color:var(--text-secondary);">Đang tự động ngắt trọn vẹn câu nói của nhân vật, tạo phiên âm IPA và dịch tiếng Việt.</div>
+      </div>
+
+      <div class="helper-card">
+        <b>Cơ chế hoạt động tiết kiệm & miễn phí:</b><br/>
+        - <b>Quét video YouTube:</b> Dùng Gemini AI để tự nghe và ngắt trọn vẹn theo câu nói của nhân vật.<br/>
+        - <b>Nhận diện giọng nói & chấm điểm:</b> Dùng trực tiếp bộ nhận diện giọng nói miễn phí vô hạn của trình duyệt (không tốn token).<br/>
+        - <b>Từ điển mini:</b> Dùng Free Dictionary API + Google Dịch miễn phí vô hạn (không tốn token).
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 3: STUDIO -->
+  <div id="view-studio" class="hidden">
+    <div class="studio-header">
+      <button class="icon-btn" onclick="exitStudio()">←</button>
+      <div id="studio-title" style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px;">Video Title</div>
+      <button class="pill-ctrl" id="toggle-vi-btn" onclick="toggleVi()">Dịch: Bật</button>
+    </div>
+
+    <div class="studio-video-wrap"><div id="yt-player"></div></div>
+
+    <div class="video-controls-bar">
+      <button class="pill-ctrl" onclick="replaySentence()">🔁 Nghe câu</button>
+      <button class="pill-ctrl" id="loop-btn" onclick="toggleLoop()">Loop: Tắt</button>
+      <button class="pill-ctrl" id="speed-btn" onclick="cycleSpeed()">1.0x</button>
+      <div class="time-tuner" title="Tinh chỉnh thời gian kết thúc câu">
+        <span>Đuôi:</span>
+        <button onclick="adjustEndTime(-0.5)">-0.5s</button>
+        <span id="cur-duration">5.0s</span>
+        <button onclick="adjustEndTime(0.5)">+0.5s</button>
+      </div>
+    </div>
+
+    <!-- THANH CHUYỂN 2 TAB -->
+    <div class="studio-tabs">
+      <button class="studio-tab-btn active" id="tab-btn-practice" onclick="switchStudioTab('practice')">🎙️ Luyện Shadowing</button>
+      <button class="studio-tab-btn" id="tab-btn-list" onclick="switchStudioTab('list')">📜 Danh sách câu (<span id="tab-list-count">0</span>)</button>
+    </div>
+
+    <!-- TAB 1: THẺ CÂU + BẢNG ĐIỂM -->
+    <div class="studio-tab-panel" id="studio-panel-practice">
+      <div class="active-sentence-card">
+        <div class="sentence-counter">
+          <span>Câu <b id="cur-idx">1</b>/<b id="total-idx">4</b> (<span id="time-range-label">0:10 - 0:15</span>)</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="pill-ctrl" id="blind-btn" onclick="cycleTextMode()" title="Ẩn chữ để luyện nghe">👁️ Hiện chữ</button>
+            <button class="pill-ctrl" id="bookmark-btn" onclick="toggleBookmark()" title="Lưu câu khó">☆ Lưu</button>
+          </div>
+        </div>
+        <div class="target-words" id="target-words"></div>
+        <div class="ipa-text" id="ipa-text"></div>
+        <div class="vi-text" id="vi-text"></div>
+      </div>
+
+      <!-- BẢNG CHẤM ĐIỂM -->
+      <div class="trancy-score-card hidden" id="score-card">
+        <div class="pace-header">
+          <div>
+            <div class="pace-headline" id="pace-headline">Phát âm rất tốt</div>
+            <div class="pace-advice" id="pace-advice">Tham khảo nhịp độ: Khớp với bản gốc.</div>
+          </div>
+          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+            <div class="score-pill-green" id="score-total">90đ</div>
+            <span class="pace-tag" id="pace-tag">Nhịp tham khảo</span>
+          </div>
+        </div>
+
+        <div class="heard-preview" id="heard-preview">🎙️ Hệ thống nghe được: "..."</div>
+
+        <div class="metrics-grid">
+          <div class="metric-box"><div class="metric-val" id="m-acc">94</div><div class="metric-name">Chính xác</div></div>
+          <div class="metric-box"><div class="metric-val" id="m-flu">90</div><div class="metric-name">Trôi chảy</div></div>
+          <div class="metric-box"><div class="metric-val" id="m-comp">95</div><div class="metric-name">Đầy đủ</div></div>
+          <div class="metric-box"><div class="metric-val" id="m-pros">89</div><div class="metric-name">Ngữ điệu</div></div>
+        </div>
+
+        <div class="action-circles-row">
+          <button class="circle-action" onclick="toggleRecording()">
+            <div class="circle-icon">↺</div>
+            <span>Thử lại</span>
+          </button>
+          <button class="circle-action" onclick="playUserRecording()">
+            <div class="circle-icon">🗣️</div>
+            <span id="user-audio-label">Tự nói</span>
+          </button>
+          <button class="circle-action" onclick="replaySentence()">
+            <div class="circle-icon" style="background:var(--accent-amber);color:#1a1208;">🔊</div>
+            <span>Nghe gốc</span>
+          </button>
+          <button class="circle-action" onclick="nextSentence()">
+            <div class="circle-icon">⏭</div>
+            <span>Tiếp</span>
+          </button>
+        </div>
+
+        <button class="btn-practice-wrong hidden" id="btn-practice-wrong" onclick="openWordDrill()">
+          🎙️ Luyện <span id="wrong-count-label">3</span> từ sai
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 2: DANH SÁCH CÂU & TÌM KIẾM NHANH -->
+    <div class="studio-tab-panel hidden" id="studio-panel-list">
+      <div style="display:flex;gap:6px;">
+        <input type="text" id="studio-sub-search" placeholder="🔍 Tìm nội dung câu..." oninput="renderSubList()" style="flex:1;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:10px;padding:8px 12px;color:var(--text-primary);font-size:13px;outline:none;" />
+        <button class="pill-ctrl" id="filter-bm-btn" onclick="toggleBookmarkFilter()">★ Đã lưu</button>
+      </div>
+      <div id="sub-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <div class="recording-dock">
+      <button class="dock-btn" onclick="prevSentence()">⏮</button>
+      <button class="dock-btn" onclick="speakSlowTTS()">🐢</button>
+      <button class="mic-btn" id="mic-btn" onclick="toggleRecording()">🎙️</button>
+      <button class="dock-btn" onclick="playUserRecording()">🎧</button>
+      <button class="dock-btn" onclick="nextSentence()">⏭</button>
+    </div>
+  </div>
+
+  <!-- MODAL 1: LUYỆN PHÁT ÂM TỪNG TỪ SAI -->
+  <div id="word-drill-modal" class="modal-overlay hidden">
+    <div class="drill-header">
+      <button class="icon-btn" onclick="closeWordDrill()">←</button>
+      <div style="font-size:18px;font-weight:700;">Luyện phát âm từng từ</div>
+    </div>
+
+    <div class="drill-nav-pill">
+      <button class="icon-btn" onclick="stepDrillWord(-1)">‹</button>
+      <div style="text-align:center;">
+        <div style="font-size:14px;font-weight:700;">Từ <span id="drill-cur">1</span></div>
+        <div style="font-size:11.5px;color:var(--text-secondary);">trên <span id="drill-tot">3</span></div>
+      </div>
+      <button class="icon-btn" onclick="stepDrillWord(1)">›</button>
+    </div>
+
+    <div class="drill-card">
+      <div class="drill-word-big" id="drill-word-text">place</div>
+      <div class="drill-ipa" id="drill-word-ipa">/pleɪs/</div>
+      <button class="drill-listen-btn" onclick="speakDrillWord()">🔊 Nghe mẫu</button>
+    </div>
+
+    <div class="drill-mic-area">
+      <button class="drill-mic-big" id="drill-mic-btn" onclick="toggleDrillRecording()">🎙️</button>
+      <div id="drill-mic-hint" style="font-size:13px;color:var(--text-secondary);">Nhấn để ghi âm</div>
+    </div>
+
+    <div class="drill-result-box hidden" id="drill-result-box">
+      <div id="drill-feedback-title" style="font-size:13.5px;font-weight:700;color:#f87171;">
+        ✖ Tiếp tục luyện tập.
+      </div>
+      <div class="drill-compare-row">
+        <span style="color:#f87171;font-weight:600;">Bạn đã nói</span>
+        <span id="drill-spoken-val" style="font-weight:700;">"please"</span>
+      </div>
+      <div class="drill-compare-row">
+        <span style="color:#4ade80;font-weight:600;">Đáp án</span>
+        <span id="drill-target-val" style="font-weight:700;">"place"</span>
+      </div>
+      <div class="drill-btn-group">
+        <button class="compare-btn" onclick="toggleDrillRecording()">↺ Thử lại</button>
+        <button class="next-btn-green hidden" id="drill-next-btn" onclick="stepDrillWord(1)">Tiếp ›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: BẢNG TỪ ĐIỂN MINI (FREE DICTIONARY + GOOGLE TRANSLATE) -->
+  <div id="dict-backdrop" class="dict-backdrop hidden" onclick="closeDictModal(event)">
+    <div class="dict-sheet" onclick="event.stopPropagation()">
+      <div class="dict-top">
+        <div style="font-size:13px;font-weight:700;color:#c4b5fd;">📖 Từ điển Anh - Việt (Miễn phí)</div>
+        <button class="icon-btn" style="width:30px;height:30px;" onclick="closeDictModal()">✕</button>
+      </div>
+
+      <div>
+        <div class="dict-word-title" id="dict-word">least</div>
+        <div class="dict-ipa-row">
+          <span class="us-badge">US</span>
+          <span style="color:var(--accent-amber);font-size:14px;" id="dict-ipa">/liːst/</span>
+          <button class="pill-ctrl" onclick="speakDictWord()">🔊 Nghe</button>
+        </div>
+      </div>
+
+      <div id="dict-loading" style="padding:20px 0;text-align:center;color:var(--text-secondary);font-size:13px;">
+        Đang tra phiên âm, nghĩa tiếng Việt và câu ví dụ...
+      </div>
+
+      <div id="dict-content" class="hidden"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDgLBR54sxhBCqSgMdsV9vhyIKu8fbV4Ps",
+    authDomain: "shadowing-app-c8f4d.firebaseapp.com",
+    projectId: "shadowing-app-c8f4d",
+    storageBucket: "shadowing-app-c8f4d.firebasestorage.app",
+    messagingSenderId: "829437303391",
+    appId: "1:829437303391:web:5129d755d7b25addc259ea"
+  };
+
+  let auth = null, db = null, currentUser = null, unsubCloud = null;
+  try {
+    const app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    db = getFirestore(app);
+  } catch (e) { console.warn(e); }
+
+  const DEFAULT_VIDEOS = [
+    {
+      id: "TED_AI_01", videoId: "fLexgOxsZu0",
+      title: "Inside the mind of a master procrastinator | Tim Urban",
+      channel: "TED", category: "TED", duration: "14:03",
+      sentences: [
+        { start: 10.0, end: 15.8, en: "So in college, I was a government major, which means I had to write a lot of papers.", ipa: "/soʊ ɪn ˈkɑːlɪdʒ, aɪ wəz ə ˈɡʌvərnmənt ˈmeɪdʒər/", vi: "Hồi đại học, tôi học chuyên ngành chính trị, nghĩa là phải viết rất nhiều tiểu luận." },
+        { start: 15.8, end: 21.4, en: "Now, when a normal student writes a paper, they might spread the work out a little like this.", ipa: "/naʊ, wen ə ˈnɔːrml ˈstuːdnt raɪts ə ˈpeɪpər/", vi: "Khi một sinh viên bình thường viết bài, họ sẽ chia nhỏ công việc ra như thế này." },
+        { start: 21.4, end: 26.8, en: "So, you know, you get started maybe a little slowly, but you get enough done in the first week.", ipa: "/soʊ, juː noʊ, juː ɡet ˈstɑːrtɪd ˈmeɪbi ə ˈlɪtl ˈsloʊli/", vi: "Bạn biết đấy, ban đầu có thể hơi chậm một chút, nhưng tuần đầu vẫn làm được kha khá." },
+        { start: 26.8, end: 32.0, en: "And then everything gets done, and they are totally fine.", ipa: "/ænd ðen ˈevriθɪŋ ɡets dʌn, ænd ðeɪ ɑːr ˈtoʊtəli faɪn/", vi: "Và rồi mọi thứ hoàn thành, họ hoàn toàn ổn thỏa." }
+      ]
+    }
+  ];
+
+  let state = JSON.parse(localStorage.getItem("shadowtube_state")) || {
+    videos: DEFAULT_VIDEOS,
+    progress: { lastVideoId: "TED_AI_01", scores: {}, lastIdx: {}, bookmarks: {} }
+  };
+
+  let currentFilter = "All", currentVideo = null, currentSentenceIdx = 0;
+  let showVi = true, isLoop = false, speeds = [1.0, 0.75, 1.25], speedIdx = 0;
+  let player = null, ytReady = false, segmentTimer = null;
+
+  // Recording & Web Speech API (Free Unlimited)
+  let isRecording = false, mediaRecorder = null, audioChunks = [], userAudioUrl = null, recognition = null, recognizedText = "", finalSpeechText = "";
+  let recordStartTime = 0, userAudioPlayer = null, audioCountdownTimer = null;
+
+  // Wrong Words Drill & UI State
+  let wrongWordsList = [], drillIdx = 0, isDrillRecording = false, drillRec = null, drillSpoken = "", drillAlts = [];
+  let dictCache = {}, currentDictWord = "", textMode = 0, onlyBookmarked = false;
+
+  document.getElementById("gemini-key-input").value = localStorage.getItem("shadowtube_gemini_key") || "";
+  window.saveApiKey = () => {
+    localStorage.setItem("shadowtube_gemini_key", document.getElementById("gemini-key-input").value.trim());
+    showToast("🔑 Đã lưu Gemini API Key trên máy!");
+  };
+
+  window.onYouTubeIframeAPIReady = () => { ytReady = true; };
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.remove("hidden");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.add("hidden"), 3500);
+  }
+
+  function formatSec(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${s < 10 ? "0" + s : s}`;
+  }
+
+  function extractYouTubeID(url) {
+    const match = url.match(/^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=|shorts\/)([^#\&\?]*).*/);
+    return (match && match[2].length === 11) ? match[2] : null;
+  }
+
+  // ==================== GEMINI AUTO MODEL (CHỈ DÙNG CHO QUÉT VIDEO YOUTUBE) ====================
+  async function callGeminiAutoModel(apiKey, parts, jsonMode = true, preferStandardFlash = false) {
+    const listRes = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+      headers: { "x-goog-api-key": apiKey }
+    });
+    const listData = await listRes.json();
+    if (!listRes.ok) throw new Error(listData.error?.message || "API Key không hợp lệ");
+
+    const validModels = (listData.models || [])
+      .filter(m =>
+        m.supportedGenerationMethods?.includes("generateContent") &&
+        m.name.includes("gemini") &&
+        !m.name.includes("-tts") &&
+        !m.name.includes("-image") &&
+        !m.name.includes("embedding") &&
+        !m.name.includes("aqa") &&
+        !m.name.includes("robotics") &&
+        !m.name.includes("computer-use")
+      )
+      .map(m => {
+        const match = m.name.match(/gemini-(\d+(?:\.\d+)?)/);
+        const ver = match ? parseFloat(match[1]) : 0;
+        const isFlash = m.name.includes("flash");
+        const isLite = m.name.includes("lite");
+        const isPro = m.name.includes("pro");
+        let priority = ver * 10 + (isFlash ? 5 : (isPro ? 2 : 0)) + (preferStandardFlash ? (isLite ? 0 : 2) : (isLite ? 2 : 0));
+        return { model: m, priority };
+      })
+      .sort((a, b) => b.priority - a.priority)
+      .map(item => item.model);
+
+    if (!validModels.length) throw new Error("Tài khoản API này chưa mở model Gemini nào.");
+
+    let lastErr = null;
+    for (const chosen of validModels) {
+      try {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/${chosen.name}:generateContent`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: {
+              responseMimeType: jsonMode ? "application/json" : "text/plain",
+              temperature: 0.15
+            }
+          })
+        });
+        const data = await response.json();
+        if (response.ok) {
+          return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        }
+        const errMsg = data.error?.message || "Lỗi kết nối Gemini API";
+        lastErr = new Error(errMsg);
+        if (response.status === 429 || response.status === 404 || errMsg.toLowerCase().includes("quota")) {
+          continue;
+        }
+        throw lastErr;
+      } catch (err) {
+        lastErr = err;
+        if (err.message && err.message.toLowerCase().includes("quota")) continue;
+        throw err;
+      }
+    }
+    throw lastErr || new Error("Tất cả các model miễn phí đều đã hết lượt hôm nay.");
+  }
+
+  // ==================== AI SCANNER: NGẮT TRỌN VẸN CÂU NÓI CỦA NHÂN VẬT ====================
+  window.scanYouTubeWithAI = async () => {
+    const apiKey = document.getElementById("gemini-key-input").value.trim();
+    const rawUrl = document.getElementById("imp-url").value.trim();
+    const ytId = extractYouTubeID(rawUrl);
+
+    if (!apiKey) { showToast("⚠️ Vui lòng dán Gemini API Key trước!"); return; }
+    if (!ytId) { showToast("⚠️ Vui lòng dán link YouTube hợp lệ!"); return; }
+
+    const cleanYtUrl = `https://www.youtube.com/watch?v=${ytId}`;
+    const btn = document.getElementById("ai-scan-btn");
+    const loader = document.getElementById("ai-loading");
+
+    btn.disabled = true;
+    loader.classList.remove("hidden");
+
+    const promptText = `Analyze this YouTube video and extract the spoken English dialogue segmented strictly into FULL, COMPLETE SENTENCES exactly as spoken by the speaker.
+Rules:
+1. Segment ONLY at complete sentence boundaries (periods ".", exclamation marks "!", or question marks "?").
+2. DO NOT split compound or complex sentences at conjunctions like "and", "but", "so", "because", "which", or commas. Keep the entire sentence intact as one single segment regardless of length so the learner can practice long, natural speech flow.
+3. Only split if a speaker pauses for more than 2.5 seconds and starts a genuinely new thought.
+4. Provide accurate "start" and "end" timestamps in seconds (numbers, e.g., 12.4) with a tiny 0.2s buffer at the end so final consonants are not clipped.
+5. Provide accurate American English IPA transcription ("ipa") and natural Vietnamese translation ("vi") for every full sentence.
+6. Also extract the video title ("title") and channel/speaker name ("channel").
+Return strictly valid JSON with this exact schema:
+{
+  "title": "Video Title",
+  "channel": "Speaker or Channel",
+  "sentences": [
+    { "start": 0.0, "end": 6.5, "en": "Complete full English sentence.", "ipa": "/.../", "vi": "Bản dịch tiếng Việt trọn vẹn." }
+  ]
+}`;
+
+    try {
+      const rawJsonText = await callGeminiAutoModel(apiKey, [
+        { fileData: { mimeType: "video/mp4", fileUri: cleanYtUrl } },
+        { text: promptText }
+      ], true, false);
+
+      const parsed = JSON.parse(rawJsonText);
+      if (!parsed.sentences || parsed.sentences.length === 0) {
+        throw new Error("Không trích xuất được câu thoại từ video này.");
+      }
+
+      const newVid = {
+        id: "AI_" + Date.now(),
+        videoId: ytId,
+        title: parsed.title || "YouTube Shadowing Lesson",
+        channel: parsed.channel || "YouTube AI",
+        category: "AI Scan",
+        duration: formatSec(parsed.sentences[parsed.sentences.length - 1].end || 60),
+        sentences: parsed.sentences.map(s => ({
+          start: Number(s.start) || 0,
+          end: Number(s.end) || (Number(s.start) + 4),
+          en: s.en || "",
+          ipa: s.ipa || "/.../",
+          vi: s.vi || ""
+        }))
+      };
+
+      state.videos.unshift(newVid);
+      await saveState();
+      showToast(`✨ AI đã quét & tách chuẩn ${newVid.sentences.length} câu!`);
+      openVideo(0);
+    } catch (err) {
+      console.error(err);
+      showToast("❌ Lỗi AI quét video: " + err.message);
+    } finally {
+      btn.disabled = false;
+      loader.classList.add("hidden");
+    }
+  };
+
+  async function saveState() {
+    localStorage.setItem("shadowtube_state", JSON.stringify(state));
+    if (currentUser && db) {
+      try {
+        await setDoc(doc(db, "users", currentUser.uid, "appData", "main"), {
+          videos: state.videos, progress: state.progress, updatedAt: Date.now()
+        }, { merge: true });
+      } catch (e) { console.error(e); }
+    }
+  }
+
+  if (auth) {
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      const btn = document.getElementById("auth-btn");
+      const dot = document.getElementById("sync-dot");
+      if (user) {
+        btn.innerHTML = `<img class="avatar-img" src="${user.photoURL || ''}" /> ${user.displayName.split(" ")[0]}`;
+        dot.classList.add("online");
+        if (unsubCloud) unsubCloud();
+        unsubCloud = onSnapshot(doc(db, "users", user.uid, "appData", "main"), (snap) => {
+          if (snap.exists()) {
+            const cloud = snap.data();
+            if (cloud.videos) state.videos = cloud.videos;
+            if (cloud.progress) state.progress = cloud.progress;
+            localStorage.setItem("shadowtube_state", JSON.stringify(state));
+            renderVideoList();
+            if (!document.getElementById("view-studio").classList.contains("hidden")) renderSubList();
+          } else saveState();
+        });
+      } else {
+        btn.innerHTML = "👤 Đăng nhập";
+        dot.classList.remove("online");
+      }
+    });
+  }
+
+  window.handleAuthClick = async () => {
+    if (!auth) { showToast("⚠️ Chưa cấu hình Firebase!"); return; }
+    if (currentUser) { await signOut(auth); showToast("Đã đăng xuất."); }
+    else {
+      try { await signInWithPopup(auth, new GoogleAuthProvider()); showToast("✅ Đã bật đồng bộ đám mây!"); }
+      catch (e) { showToast("⚠️ Lỗi: " + e.message); }
+    }
+  };
+
+  window.forceCloudSync = async () => {
+    if (!currentUser) { handleAuthClick(); return; }
+    await saveState(); showToast("☁️ Đã đồng bộ tiến độ!");
+  };
+
+  window.switchView = (viewId) => {
+    ["view-home", "view-import", "view-studio"].forEach(id => document.getElementById(id).classList.add("hidden"));
+    document.getElementById(viewId).classList.remove("hidden");
+    if (viewId === "view-home") renderVideoList();
+  };
+
+  window.setFilter = (cat, el) => {
+    currentFilter = cat;
+    document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+    el.classList.add("active");
+    renderVideoList();
+  };
+
+  function getVideoCompletion(v) {
+    const vScores = state.progress.scores[v.id] || {};
+    return Math.round((Object.keys(vScores).length / v.sentences.length) * 100);
+  }
+
+  window.renderVideoList = () => {
+    const q = document.getElementById("home-search").value.toLowerCase();
+    const list = document.getElementById("video-list");
+    list.innerHTML = "";
+
+    const lastVid = state.videos.find(v => v.id === state.progress.lastVideoId) || state.videos[0];
+    if (lastVid) {
+      const pct = getVideoCompletion(lastVid);
+      document.getElementById("resume-thumb").src = `https://img.youtube.com/vi/${lastVid.videoId}/mqdefault.jpg`;
+      document.getElementById("resume-title").textContent = lastVid.title;
+      document.getElementById("resume-step").textContent = `▶ Đã học ${pct}%`;
+      document.getElementById("resume-bar").style.width = pct + "%";
+    }
+
+    state.videos.forEach((v, idx) => {
+      if (currentFilter !== "All" && v.category !== currentFilter) return;
+      if (q && !v.title.toLowerCase().includes(q)) return;
+      const pct = getVideoCompletion(v);
+      const item = document.createElement("div");
+      item.className = "video-item";
+      item.onclick = () => openVideo(idx);
+      item.innerHTML = `
+        <div class="thumb-wrap">
+          <img src="https://img.youtube.com/vi/${v.videoId}/mqdefault.jpg" alt="thumb" />
+          <span class="duration-badge">${v.duration || "AI"}</span>
+          <div class="progress-bar-thumb" style="width:${pct}%"></div>
+        </div>
+        <div class="video-details">
+          <div class="video-title">${v.title}</div>
+          <div class="video-channel">${v.channel}</div>
+          <div class="video-stats"><span class="cc-tag">✨ AI Script</span> <span>${pct}% (${v.sentences.length} câu)</span></div>
+        </div>
+      `;
+      list.appendChild(item);
+    });
+  };
+
+  window.resumeLastVideo = () => {
+    const idx = state.videos.findIndex(v => v.id === state.progress.lastVideoId);
+    openVideo(idx >= 0 ? idx : 0);
+  };
+
+  // ==================== YOUTUBE PLAYER ====================
+  function startBoundsWatcher() {
+    clearInterval(segmentTimer);
+    segmentTimer = setInterval(() => {
+      if (!player || typeof player.getCurrentTime !== "function" || !currentVideo) return;
+      const s = currentVideo.sentences[currentSentenceIdx];
+      if (!s) return;
+      const t = player.getCurrentTime();
+      if (t >= s.end - 0.05) {
+        if (isLoop) {
+          player.seekTo(s.start, true);
+        } else {
+          player.pauseVideo();
+          player.seekTo(s.start, true);
+          clearInterval(segmentTimer);
+        }
+      }
+    }, 80);
+  }
+
+  function initOrLoadYT(videoId) {
+    if (player && typeof player.loadVideoById === "function") {
+      player.loadVideoById(videoId);
+      setTimeout(() => loadSentence(currentSentenceIdx), 400);
+      return;
+    }
+    if (window.YT && window.YT.Player) {
+      player = new YT.Player("yt-player", {
+        videoId: videoId,
+        playerVars: {
+          playsinline: 1,
+          rel: 0,
+          modestbranding: 1,
+          origin: window.location.origin
+        },
+        events: {
+          onReady: () => {
+            ytReady = true;
+            loadSentence(currentSentenceIdx);
+          },
+          onStateChange: (event) => {
+            if (event.data === YT.PlayerState.PLAYING && currentVideo) {
+              const s = currentVideo.sentences[currentSentenceIdx];
+              const cur = player.getCurrentTime();
+              if (cur < s.start - 0.25 || cur >= s.end - 0.1) {
+                player.seekTo(s.start, true);
+              }
+              startBoundsWatcher();
+            }
+          }
+        }
+      });
+    } else {
+      setTimeout(() => initOrLoadYT(videoId), 300);
+    }
+  }
+
+  window.openVideo = (idx) => {
+    currentVideo = state.videos[idx];
+    currentSentenceIdx = state.progress.lastIdx[currentVideo.id] || 0;
+    state.progress.lastVideoId = currentVideo.id;
+    saveState();
+
+    switchView("view-studio");
+    switchStudioTab("practice");
+    document.getElementById("studio-title").textContent = currentVideo.title;
+    document.getElementById("total-idx").textContent = currentVideo.sentences.length;
+
+    loadSentence(currentSentenceIdx);
+    initOrLoadYT(currentVideo.videoId);
+  };
+
+  window.exitStudio = () => {
+    if (player && player.pauseVideo) player.pauseVideo();
+    if (userAudioPlayer) { userAudioPlayer.pause(); userAudioPlayer.currentTime = 0; }
+    clearInterval(segmentTimer);
+    clearInterval(audioCountdownTimer);
+    switchView("view-home");
+  };
+
+  // ==================== 2 TABS & SUBTITLE LIST ====================
+  window.switchStudioTab = (tab) => {
+    const isPractice = tab === "practice";
+    document.getElementById("studio-panel-practice").classList.toggle("hidden", !isPractice);
+    document.getElementById("studio-panel-list").classList.toggle("hidden", isPractice);
+    document.getElementById("tab-btn-practice").classList.toggle("active", isPractice);
+    document.getElementById("tab-btn-list").classList.toggle("active", !isPractice);
+    if (!isPractice) {
+      renderSubList();
+      const activeEl = document.querySelector("#sub-list .sub-item.active");
+      if (activeEl) activeEl.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  };
+
+  window.toggleBookmarkFilter = () => {
+    onlyBookmarked = !onlyBookmarked;
+    document.getElementById("filter-bm-btn").classList.toggle("active", onlyBookmarked);
+    renderSubList();
+  };
+
+  window.renderSubList = () => {
+    const box = document.getElementById("sub-list");
+    if (!box || !currentVideo) return;
+    box.innerHTML = "";
+    const countEl = document.getElementById("tab-list-count");
+    if (countEl) countEl.textContent = currentVideo.sentences.length;
+
+    const q = (document.getElementById("studio-sub-search")?.value || "").toLowerCase();
+    const vScores = state.progress.scores[currentVideo.id] || {};
+    const bookmarks = state.progress.bookmarks?.[currentVideo.id] || [];
+
+    currentVideo.sentences.forEach((s, i) => {
+      const isBm = bookmarks.includes(i);
+      if (onlyBookmarked && !isBm) return;
+      if (q && !s.en.toLowerCase().includes(q) && !s.vi.toLowerCase().includes(q)) return;
+
+      const sc = vScores[i];
+      const div = document.createElement("div");
+      div.className = "sub-item" + (i === currentSentenceIdx ? " active" : "");
+      div.onclick = () => {
+        loadSentence(i);
+        switchStudioTab("practice");
+      };
+      div.innerHTML = `
+        <div>
+          <div style="font-size:13px;font-weight:500;">${isBm ? "★ " : ""}${i + 1}. ${s.en}</div>
+          <div class="${showVi ? '' : 'hidden'}" style="font-size:12px;color:var(--text-secondary);margin-top:2px;">${s.vi}</div>
+        </div>
+        ${sc !== undefined ? `<span class="sub-score-tag">${sc}đ</span>` : ""}
+      `;
+      box.appendChild(div);
+    });
+  };
+
+  function loadSentence(idx) {
+    currentSentenceIdx = idx;
+    state.progress.lastIdx[currentVideo.id] = idx;
+    saveState();
+
+    const s = currentVideo.sentences[idx];
+    document.getElementById("cur-idx").textContent = idx + 1;
+    document.getElementById("time-range-label").textContent = `${formatSec(s.start)} - ${formatSec(s.end)}`;
+    document.getElementById("cur-duration").textContent = `${(s.end - s.start).toFixed(1)}s`;
+    document.getElementById("ipa-text").textContent = s.ipa;
+    document.getElementById("vi-text").textContent = s.vi;
+    document.getElementById("vi-text").classList.toggle("hidden", !showVi || textMode > 0);
+    document.getElementById("ipa-text").classList.toggle("hidden", textMode > 0);
+    document.getElementById("score-card").classList.add("hidden");
+
+    const wordsWrap = document.getElementById("target-words");
+    wordsWrap.innerHTML = "";
+    s.en.split(/\s+/).forEach(w => {
+      const span = document.createElement("span");
+      span.className = "word-token";
+      span.textContent = w;
+      span.onclick = () => openDictModal(w, s.en);
+      wordsWrap.appendChild(span);
+    });
+
+    const isSaved = (state.progress.bookmarks?.[currentVideo.id] || []).includes(idx);
+    const bmBtn = document.getElementById("bookmark-btn");
+    if (bmBtn) { bmBtn.textContent = isSaved ? "★ Đã lưu" : "☆ Lưu"; bmBtn.classList.toggle("active", isSaved); }
+
+    renderSubList();
+    replaySentence();
+  }
+
+  window.adjustEndTime = (delta) => {
+    const s = currentVideo.sentences[currentSentenceIdx];
+    s.end = Math.max(s.start + 1.0, Number((s.end + delta).toFixed(1)));
+    document.getElementById("cur-duration").textContent = `${(s.end - s.start).toFixed(1)}s`;
+    document.getElementById("time-range-label").textContent = `${formatSec(s.start)} - ${formatSec(s.end)}`;
+    saveState();
+    replaySentence();
+  };
+
+  window.replaySentence = () => {
+    const s = currentVideo.sentences[currentSentenceIdx];
+    if (userAudioPlayer) { userAudioPlayer.pause(); userAudioPlayer.currentTime = 0; }
+    clearInterval(audioCountdownTimer);
+    const labelEl = document.getElementById("user-audio-label");
+    if (labelEl) labelEl.textContent = "Tự nói";
+
+    if (player && typeof player.seekTo === "function") {
+      player.seekTo(s.start, true);
+      player.playVideo();
+      startBoundsWatcher();
+    }
+  };
+
+  window.speakSlowTTS = () => {
+    const utter = new SpeechSynthesisUtterance(currentVideo.sentences[currentSentenceIdx].en);
+    utter.lang = "en-US"; utter.rate = 0.72;
+    speechSynthesis.speak(utter);
+  };
+
+  window.toggleLoop = () => {
+    isLoop = !isLoop;
+    const btn = document.getElementById("loop-btn");
+    btn.textContent = isLoop ? "Loop: Bật" : "Loop: Tắt";
+    btn.classList.toggle("active", isLoop);
+  };
+
+  window.cycleSpeed = () => {
+    speedIdx = (speedIdx + 1) % speeds.length;
+    document.getElementById("speed-btn").textContent = `${speeds[speedIdx]}x`;
+    if (player && player.setPlaybackRate) player.setPlaybackRate(speeds[speedIdx]);
+  };
+
+  window.toggleVi = () => {
+    showVi = !showVi;
+    document.getElementById("toggle-vi-btn").textContent = showVi ? "Dịch: Bật" : "Dịch: Tắt";
+    document.getElementById("vi-text").classList.toggle("hidden", !showVi || textMode > 0);
+    renderSubList();
+  };
+
+  window.prevSentence = () => { if (currentSentenceIdx > 0) loadSentence(currentSentenceIdx - 1); };
+  window.nextSentence = () => { if (currentSentenceIdx < currentVideo.sentences.length - 1) loadSentence(currentSentenceIdx + 1); };
+
+  // ==================== CHUẨN HÓA TỪ NÓI TẮT / NỐI ÂM ====================
+  function normalizeConnectedSpeech(str) {
+    return str.toLowerCase()
+      .replace(/’/g, "'")
+      .replace(/\bgonna\b/g, "going to")
+      .replace(/\bwanna\b/g, "want to")
+      .replace(/\bgotta\b/g, "got to")
+      .replace(/\bkinda\b/g, "kind of")
+      .replace(/\bsorta\b/g, "sort of")
+      .replace(/\blemme\b/g, "let me")
+      .replace(/\bgimme\b/g, "give me")
+      .replace(/\bdunno\b/g, "do not know")
+      .replace(/\boutta\b/g, "out of")
+      .replace(/\btryna\b/g, "trying to")
+      .replace(/\bshoulda\b/g, "should have")
+      .replace(/\bcoulda\b/g, "could have")
+      .replace(/\bwoulda\b/g, "would have")
+      .replace(/\b(cuz|coz|'cause)\b/g, "because")
+      .replace(/\by'all\b/g, "you all")
+      .replace(/\bya\b/g, "you")
+      .replace(/\bi'm\b/g, "i am")
+      .replace(/\byou're\b/g, "you are")
+      .replace(/\bwe're\b/g, "we are")
+      .replace(/\bthey're\b/g, "they are")
+      .replace(/\bit's\b/g, "it is")
+      .replace(/\bthat's\b/g, "that is")
+      .replace(/\bwhat's\b/g, "what is")
+      .replace(/\bthere's\b/g, "there is")
+      .replace(/\bhere's\b/g, "here is")
+      .replace(/\bi've\b/g, "i have")
+      .replace(/\byou've\b/g, "you have")
+      .replace(/\bwe've\b/g, "we have")
+      .replace(/\bthey've\b/g, "they have")
+      .replace(/\bi'll\b/g, "i will")
+      .replace(/\byou'll\b/g, "you will")
+      .replace(/\bhe'll\b/g, "he will")
+      .replace(/\bshe'll\b/g, "she will")
+      .replace(/\bwe'll\b/g, "we will")
+      .replace(/\bthey'll\b/g, "they will")
+      .replace(/\bdon't\b/g, "do not")
+      .replace(/\bdoesn't\b/g, "does not")
+      .replace(/\bdidn't\b/g, "did not")
+      .replace(/\bcan't\b/g, "cannot")
+      .replace(/\bwon't\b/g, "will not")
+      .replace(/\bisn't\b/g, "is not")
+      .replace(/\baren't\b/g, "are not")
+      .replace(/\bwasn't\b/g, "was not")
+      .replace(/\bweren't\b/g, "were not")
+      .replace(/[^a-z\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  // ==================== NHẬN DIỆN GIỌNG NÓI MIỄN PHÍ VÔ HẠN (WEB SPEECH API) ====================
+  window.toggleRecording = async () => {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      showToast("⚠️ Trình duyệt này không hỗ trợ nhận diện giọng nói miễn phí. Hãy dùng Google Chrome hoặc Edge!");
+      return;
+    }
+
+    if (!isRecording) {
+      if (player && player.pauseVideo) player.pauseVideo();
+      if (userAudioPlayer) { userAudioPlayer.pause(); userAudioPlayer.currentTime = 0; }
+
+      // Thu âm song song nhẹ để phát lại giọng tự nói (nếu trình duyệt cho phép)
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+        mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          if (audioChunks.length > 0) {
+            const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+            userAudioUrl = URL.createObjectURL(audioBlob);
+          }
+          stream.getTracks().forEach(t => t.stop());
+        };
+        mediaRecorder.start(200);
+      } catch (e) {
+        // Nếu trình duyệt mobile chỉ cho 1 luồng mic, ưu tiên 100% cho SpeechRecognition
+        mediaRecorder = null;
+      }
+
+      recognizedText = "";
+      finalSpeechText = "";
+      recordStartTime = Date.now();
+
+      recognition = new SpeechRec();
+      recognition.lang = "en-US";
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onresult = (e) => {
+        let interim = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) finalSpeechText += e.results[i][0].transcript + " ";
+          else interim += e.results[i][0].transcript;
+        }
+        recognizedText = (finalSpeechText + interim).trim();
+      };
+
+      recognition.onerror = (e) => {
+        if (e.error === "not-allowed") showToast("⚠️ Bạn chưa cấp quyền Micro cho trang web!");
+      };
+
+      recognition.onend = () => {
+        isRecording = false;
+        document.getElementById("mic-btn").classList.remove("recording");
+        document.getElementById("mic-btn").textContent = "🎙️";
+        if (mediaRecorder && mediaRecorder.state !== "inactive") {
+          try { mediaRecorder.stop(); } catch (e) {}
+        }
+        const spokenDurationSec = Math.max(0.5, (Date.now() - recordStartTime) / 1000);
+        evaluatePronunciation(spokenDurationSec);
+      };
+
+      try {
+        recognition.start();
+        isRecording = true;
+        document.getElementById("mic-btn").classList.add("recording");
+        document.getElementById("mic-btn").textContent = "⏹";
+      } catch (err) {
+        showToast("⚠️ Không thể bật nhận diện giọng nói: " + err.message);
+      }
+    } else {
+      isRecording = false;
+      document.getElementById("mic-btn").classList.remove("recording");
+      document.getElementById("mic-btn").textContent = "🎙️";
+      if (recognition) { try { recognition.stop(); } catch (e) {} }
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        try { mediaRecorder.stop(); } catch (e) {}
+      }
+    }
+  };
+
+  function evaluatePronunciation(userDuration) {
+    const s = currentVideo.sentences[currentSentenceIdx];
+    const targetDuration = Math.max(1.0, Number((s.end - s.start).toFixed(1)));
+    const diff = Number((userDuration - targetDuration).toFixed(1));
+
+    const normalizedSpoken = normalizeConnectedSpeech(recognizedText);
+    const spokenWords = normalizedSpoken.split(" ").filter(Boolean);
+
+    const rawTargetTokens = s.en.split(/\s+/);
+    const domTokens = document.querySelectorAll("#target-words .word-token");
+
+    let matched = 0;
+    wrongWordsList = [];
+
+    rawTargetTokens.forEach((rawWord, i) => {
+      const expandedParts = normalizeConnectedSpeech(rawWord).split(" ").filter(Boolean);
+      if (domTokens[i]) domTokens[i].classList.remove("correct", "wrong");
+
+      const isWordMatched = expandedParts.length > 0 && expandedParts.every(part =>
+        spokenWords.some(sw => sw === part || calcPhoneticSimilarity(sw, part) >= 82)
+      );
+
+      if (isWordMatched) {
+        if (domTokens[i]) domTokens[i].classList.add("correct");
+        matched++;
+      } else {
+        if (domTokens[i]) domTokens[i].classList.add("wrong");
+        const cleanSingle = rawWord.toLowerCase().replace(/[^a-z']/g, "");
+        if (cleanSingle) wrongWordsList.push(cleanSingle);
+      }
+    });
+
+    const acc = Math.round((matched / rawTargetTokens.length) * 100);
+    const comp = Math.min(100, Math.round((spokenWords.length / Math.max(1, normalizeConnectedSpeech(s.en).split(" ").length)) * 100));
+    const flu = acc > 0 ? Math.min(100, Math.max(72, Math.round(acc * 0.92 + 8))) : 55;
+    const pros = acc > 0 ? Math.min(100, Math.max(75, Math.round(acc * 0.94 + 6))) : 60;
+    const total = Math.round((acc * 0.55) + (comp * 0.20) + (flu * 0.15) + (pros * 0.10));
+
+    const heardEl = document.getElementById("heard-preview");
+    if (heardEl) {
+      heardEl.textContent = recognizedText.trim()
+        ? `🎙️ Nghe được: "${recognizedText.trim()}"`
+        : `⚠️ Chưa bắt được giọng nói (Hãy nói rõ hơn hoặc kiểm tra micro).`;
+    }
+
+    const paceTag = document.getElementById("pace-tag");
+    const paceHeadline = document.getElementById("pace-headline");
+    const paceAdvice = document.getElementById("pace-advice");
+
+    paceHeadline.textContent = total >= 80 ? "Phát âm rất tốt!" : (total >= 50 ? "Khá ổn, luyện thêm vài từ đỏ nhé" : "Thử đọc chậm từng từ nhé");
+    paceTag.classList.remove("fast", "good");
+    if (diff > 0.8) {
+      paceTag.textContent = "Nhịp từ tốn";
+      paceAdvice.textContent = `Tham khảo nhịp độ: Bạn nói chậm hơn bản gốc ${diff.toFixed(1)}s (đọc chậm giúp rõ âm rất tốt cho người mới).`;
+    } else if (diff < -0.8) {
+      paceTag.textContent = "Nhịp nhanh";
+      paceTag.classList.add("fast");
+      paceAdvice.textContent = `Tham khảo nhịp độ: Bạn nói nhanh hơn bản gốc ${Math.abs(diff).toFixed(1)}s (bản gốc dài ${targetDuration.toFixed(1)}s).`;
+    } else {
+      paceTag.textContent = "Nhịp khớp gốc";
+      paceTag.classList.add("good");
+      paceAdvice.textContent = `Tham khảo nhịp độ: Thời lượng nói của bạn (${userDuration.toFixed(1)}s) khớp với bản gốc (${targetDuration.toFixed(1)}s).`;
+    }
+
+    if (!state.progress.scores[currentVideo.id]) state.progress.scores[currentVideo.id] = {};
+    state.progress.scores[currentVideo.id][currentSentenceIdx] = total;
+    saveState();
+    renderSubList();
+
+    document.getElementById("score-total").textContent = total + "đ";
+    document.getElementById("m-acc").textContent = acc;
+    document.getElementById("m-flu").textContent = flu;
+    document.getElementById("m-comp").textContent = comp;
+    document.getElementById("m-pros").textContent = pros;
+
+    const btnWrong = document.getElementById("btn-practice-wrong");
+    if (wrongWordsList.length > 0) {
+      document.getElementById("wrong-count-label").textContent = wrongWordsList.length;
+      btnWrong.classList.remove("hidden");
+    } else {
+      btnWrong.classList.add("hidden");
+    }
+
+    document.getElementById("score-card").classList.remove("hidden");
+    if (userAudioUrl) playUserRecording();
+  }
+
+  window.playUserRecording = () => {
+    if (!userAudioUrl) { showToast("Bạn chưa thu âm câu này!"); return; }
+    if (player && typeof player.pauseVideo === "function") player.pauseVideo();
+    if (userAudioPlayer) {
+      userAudioPlayer.pause();
+      userAudioPlayer.currentTime = 0;
+    }
+    clearInterval(audioCountdownTimer);
+
+    userAudioPlayer = new Audio(userAudioUrl);
+    const labelEl = document.getElementById("user-audio-label");
+
+    userAudioPlayer.onloadedmetadata = () => {
+      let rem = Math.ceil(userAudioPlayer.duration || 1);
+      if (labelEl) labelEl.textContent = `00:${rem < 10 ? "0" + rem : rem}`;
+      audioCountdownTimer = setInterval(() => {
+        rem = Math.max(0, Math.ceil((userAudioPlayer.duration || 0) - userAudioPlayer.currentTime));
+        if (labelEl) labelEl.textContent = rem > 0 ? `00:${rem < 10 ? "0" + rem : rem}` : "Tự nói";
+      }, 250);
+    };
+
+    userAudioPlayer.onended = () => {
+      clearInterval(audioCountdownTimer);
+      if (labelEl) labelEl.textContent = "Tự nói";
+      userAudioPlayer = null;
+    };
+    userAudioPlayer.play();
+  };
+
+  // ==================== LUYỆN TỪ LẺ (MIỄN PHÍ VÔ HẠN QUA WEB SPEECH API) ====================
+  function phoneticKey(w) {
+    return w.toLowerCase()
+      .replace(/[^a-z]/g, "")
+      .replace(/^(th|dh)/, "d")
+      .replace(/ph/g, "f")
+      .replace(/[ckq]/g, "k")
+      .replace(/z/g, "s")
+      .replace(/v/g, "f")
+      .replace(/(.)\1+/g, "$1");
+  }
+
+  function calcPhoneticSimilarity(a, b) {
+    if (!a || !b) return 0;
+    if (a === b) return 100;
+    const pa = phoneticKey(a), pb = phoneticKey(b);
+    if (pa === pb) return 92;
+    const maxLen = Math.max(pa.length, pb.length);
+    if (maxLen === 0) return 0;
+    let matches = 0;
+    for (let i = 0; i < Math.min(pa.length, pb.length); i++) {
+      if (pa[i] === pb[i]) matches++;
+    }
+    return Math.round((matches / maxLen) * 100);
+  }
+
+  window.openWordDrill = async () => {
+    if (!wrongWordsList.length) return;
+    drillIdx = 0;
+    document.getElementById("word-drill-modal").classList.remove("hidden");
+    loadDrillWord(0);
+  };
+
+  window.closeWordDrill = () => {
+    if (isDrillRecording && drillRec) {
+      try { drillRec.stop(); } catch (e) {}
+    }
+    isDrillRecording = false;
+    document.getElementById("word-drill-modal").classList.add("hidden");
+  };
+
+  window.stepDrillWord = (delta) => {
+    const next = drillIdx + delta;
+    if (next >= 0 && next < wrongWordsList.length) loadDrillWord(next);
+    else if (next >= wrongWordsList.length) {
+      showToast("🎉 Bạn đã hoàn thành luyện phát âm các từ!");
+      closeWordDrill();
+    }
+  };
+
+  async function loadDrillWord(idx) {
+    drillIdx = idx;
+    const word = wrongWordsList[idx];
+    document.getElementById("drill-cur").textContent = idx + 1;
+    document.getElementById("drill-tot").textContent = wrongWordsList.length;
+    document.getElementById("drill-word-text").textContent = word;
+    document.getElementById("drill-word-ipa").textContent = "/.../";
+    document.getElementById("drill-result-box").classList.add("hidden");
+    document.getElementById("drill-next-btn").classList.add("hidden");
+
+    try {
+      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+      if (res.ok) {
+        const data = await res.json();
+        const phonetic = data[0]?.phonetic || data[0]?.phonetics?.find(p => p.text)?.text;
+        if (phonetic) document.getElementById("drill-word-ipa").textContent = phonetic;
+      }
+    } catch (e) {}
+  }
+
+  window.speakDrillWord = () => {
+    const utter = new SpeechSynthesisUtterance(wrongWordsList[drillIdx]);
+    utter.lang = "en-US"; utter.rate = 0.85;
+    speechSynthesis.speak(utter);
+  };
+
+  window.toggleDrillRecording = () => {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      showToast("⚠️ Trình duyệt này không hỗ trợ nhận diện giọng nói. Hãy dùng Google Chrome!");
+      return;
+    }
+    const btn = document.getElementById("drill-mic-btn");
+    const hint = document.getElementById("drill-mic-hint");
+
+    if (!isDrillRecording) {
+      drillRec = new SpeechRec();
+      drillRec.lang = "en-US";
+      drillRec.continuous = false;
+      drillRec.interimResults = true;
+      drillRec.maxAlternatives = 3;
+      drillSpoken = "";
+      drillAlts = [];
+
+      drillRec.onresult = (e) => {
+        const res = e.results[0];
+        drillSpoken = res[0].transcript.toLowerCase().replace(/[^a-z\s']/g, "").trim();
+        drillAlts = [];
+        for (let i = 0; i < res.length; i++) {
+          drillAlts.push(res[i].transcript.toLowerCase().replace(/[^a-z\s']/g, "").trim());
+        }
+      };
+
+      drillRec.onend = () => {
+        isDrillRecording = false;
+        btn.classList.remove("recording");
+        btn.textContent = "🎙️";
+        hint.textContent = "Nhấn để ghi âm";
+        evaluateDrillWord();
+      };
+
+      drillRec.onerror = () => {
+        isDrillRecording = false;
+        btn.classList.remove("recording");
+        btn.textContent = "🎙️";
+        hint.textContent = "Nhấn để ghi âm";
+      };
+
+      try {
+        drillRec.start();
+        isDrillRecording = true;
+        btn.classList.add("recording");
+        btn.textContent = "⏹";
+        hint.textContent = "● Đang nghe... Hãy đọc từ trên";
+      } catch (e) {}
+    } else {
+      isDrillRecording = false;
+      btn.classList.remove("recording");
+      btn.textContent = "🎙️";
+      hint.textContent = "Nhấn để ghi âm";
+      if (drillRec) { try { drillRec.stop(); } catch (e) {} }
+    }
+  };
+
+  function evaluateDrillWord() {
+    const target = wrongWordsList[drillIdx].toLowerCase().replace(/[^a-z']/g, "");
+    const resBox = document.getElementById("drill-result-box");
+    const title = document.getElementById("drill-feedback-title");
+    const nextBtn = document.getElementById("drill-next-btn");
+
+    let bestMatch = drillSpoken;
+    let bestScore = 0;
+
+    const candidates = drillAlts.length ? drillAlts : (drillSpoken ? [drillSpoken] : []);
+    candidates.forEach(phrase => {
+      normalizeConnectedSpeech(phrase).split(/\s+/).forEach(w => {
+        const sim = calcPhoneticSimilarity(w, target);
+        if (sim > bestScore) {
+          bestScore = sim;
+          bestMatch = w;
+        }
+      });
+    });
+
+    const isPass = bestScore >= 75;
+    document.getElementById("drill-target-val").textContent = `"${target}"`;
+
+    if (isPass) {
+      document.getElementById("drill-spoken-val").textContent = `"${target}" ✓`;
+      title.textContent = "✅ Chuẩn xác! Đang chuyển từ tiếp theo...";
+      title.style.color = "#4ade80";
+      nextBtn.classList.add("hidden");
+      resBox.classList.remove("hidden");
+
+      setTimeout(() => {
+        if (!document.getElementById("word-drill-modal").classList.contains("hidden")) {
+          stepDrillWord(1);
+        }
+      }, 850);
+    } else {
+      document.getElementById("drill-spoken-val").textContent = `"${bestMatch || "(Chưa nghe rõ)"}"`;
+      title.textContent = "✖ Chưa khớp âm — Thử lại hoặc bấm Tiếp để bỏ qua";
+      title.style.color = "#f87171";
+      nextBtn.textContent = "Tiếp theo ›";
+      nextBtn.classList.remove("hidden");
+      resBox.classList.remove("hidden");
+    }
+  }
+
+  // ==================== TỪ ĐIỂN MINI MIỄN PHÍ (FREE DICTIONARY API + GOOGLE TRANSLATE) ====================
+  async function translateEnToViFree(text) {
+    if (!text) return "";
+    try {
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(text)}`;
+      const res = await fetch(url);
+      if (!res.ok) return "";
+      const data = await res.json();
+      return (data[0] || []).map(part => part[0]).join("").trim();
+    } catch (e) {
+      return "";
+    }
+  }
+
+  const POS_VI_MAP = {
+    noun: "noun. Danh từ",
+    verb: "verb. Động từ",
+    adjective: "adj. Tính từ",
+    adverb: "adv. Trạng từ",
+    pronoun: "pron. Đại từ",
+    preposition: "prep. Giới từ",
+    conjunction: "conj. Liên từ",
+    interjection: "interj. Thán từ",
+    determiner: "det. Từ hạn định"
+  };
+
+  window.openDictModal = async (rawWord, contextSentence) => {
+    const cleanWord = rawWord.toLowerCase().replace(/[^a-z'-]/g, "");
+    if (!cleanWord) return;
+    currentDictWord = cleanWord;
+
+    document.getElementById("dict-backdrop").classList.remove("hidden");
+    document.getElementById("dict-word").textContent = cleanWord;
+    document.getElementById("dict-ipa").textContent = "/.../";
+    document.getElementById("dict-loading").classList.remove("hidden");
+    document.getElementById("dict-content").classList.add("hidden");
+
+    if (dictCache[cleanWord]) {
+      renderDictEntry(dictCache[cleanWord]);
+      return;
+    }
+
+    try {
+      let ipa = "/.../", rawMeanings = [];
+      try {
+        const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(cleanWord)}`);
+        if (res.ok) {
+          const arr = await res.json();
+          ipa = arr[0]?.phonetic || arr[0]?.phonetics?.find(p => p.text)?.text || "/.../";
+          rawMeanings = (arr[0]?.meanings || []).slice(0, 3);
+        }
+      } catch (e) {}
+
+      // Dịch song song nghĩa từ và ví dụ qua Google Translate miễn phí
+      const [wordVi, contextVi] = await Promise.all([
+        translateEnToViFree(cleanWord),
+        translateEnToViFree(contextSentence)
+      ]);
+
+      let meanings = [];
+      if (rawMeanings.length > 0) {
+        meanings = await Promise.all(rawMeanings.map(async (m, idx) => {
+          const d = m.definitions?.[0] || {};
+          const exEn = d.example || (idx === 0 ? contextSentence : "");
+          const [defVi, exVi] = await Promise.all([
+            idx === 0 && wordVi ? Promise.resolve(wordVi) : translateEnToViFree(d.definition || cleanWord),
+            exEn ? (exEn === contextSentence ? Promise.resolve(contextVi) : translateEnToViFree(exEn)) : Promise.resolve("")
+          ]);
+          return {
+            pos: POS_VI_MAP[m.partOfSpeech] || m.partOfSpeech || "word",
+            vi: defVi || wordVi || cleanWord,
+            enDef: d.definition || "",
+            exEn,
+            exVi
+          };
+        }));
+      } else {
+        meanings = [{
+          pos: "Từ vựng",
+          vi: wordVi || "Không tìm thấy nghĩa tiếng Việt",
+          enDef: "",
+          exEn: contextSentence,
+          exVi: contextVi
+        }];
+      }
+
+      const entryData = { ipa, meanings };
+      dictCache[cleanWord] = entryData;
+      renderDictEntry(entryData);
+    } catch (err) {
+      document.getElementById("dict-loading").textContent = "Không tải được định nghĩa từ này: " + err.message;
+    }
+  };
+
+  function renderDictEntry(entry) {
+    document.getElementById("dict-ipa").textContent = entry.ipa || "/.../";
+    const box = document.getElementById("dict-content");
+    box.innerHTML = "";
+
+    (entry.meanings || []).forEach(m => {
+      const div = document.createElement("div");
+      div.style.marginBottom = "14px";
+      div.innerHTML = `
+        <div class="dict-pos">${m.pos || ""}</div>
+        <div class="dict-vi-meaning">${m.vi || ""}</div>
+        ${m.enDef ? `<div class="dict-en-def">${m.enDef}</div>` : ""}
+        ${m.exEn ? `
+          <div class="dict-example-box">
+            <div class="dict-ex-en">${m.exEn}</div>
+            ${m.exVi ? `<div class="dict-ex-vi">${m.exVi}</div>` : ""}
+          </div>
+        ` : ""}
+      `;
+      box.appendChild(div);
+    });
+
+    document.getElementById("dict-loading").classList.add("hidden");
+    box.classList.remove("hidden");
+  }
+
+  window.speakDictWord = () => {
+    const utter = new SpeechSynthesisUtterance(currentDictWord);
+    utter.lang = "en-US"; utter.rate = 0.85;
+    speechSynthesis.speak(utter);
+  };
+
+  window.closeDictModal = () => {
+    document.getElementById("dict-backdrop").classList.add("hidden");
+  };
+
+  // ==================== LƯU CÂU KHÓ & CHẾ ĐỘ LUYỆN NGHE ====================
+  window.cycleTextMode = () => {
+    textMode = (textMode + 1) % 3;
+    const btn = document.getElementById("blind-btn");
+    const wordsEl = document.getElementById("target-words");
+    const ipaEl = document.getElementById("ipa-text");
+    const viEl = document.getElementById("vi-text");
+
+    if (textMode === 0) {
+      btn.textContent = "👁️ Hiện chữ";
+      wordsEl.style.filter = "none";
+      ipaEl.classList.remove("hidden");
+      if (showVi) viEl.classList.remove("hidden");
+    } else if (textMode === 1) {
+      btn.textContent = "🔤 Chỉ tiếng Anh";
+      wordsEl.style.filter = "none";
+      ipaEl.classList.add("hidden");
+      viEl.classList.add("hidden");
+    } else {
+      btn.textContent = "🙈 Đang ẩn chữ";
+      wordsEl.style.filter = "blur(6px)";
+      ipaEl.classList.add("hidden");
+      viEl.classList.add("hidden");
+    }
+  };
+
+  window.toggleBookmark = () => {
+    if (!state.progress.bookmarks) state.progress.bookmarks = {};
+    if (!state.progress.bookmarks[currentVideo.id]) state.progress.bookmarks[currentVideo.id] = [];
+    const list = state.progress.bookmarks[currentVideo.id];
+    const pos = list.indexOf(currentSentenceIdx);
+    const btn = document.getElementById("bookmark-btn");
+
+    if (pos >= 0) {
+      list.splice(pos, 1);
+      btn.textContent = "☆ Lưu";
+      btn.classList.remove("active");
+      showToast("Đã bỏ lưu câu này");
+    } else {
+      list.push(currentSentenceIdx);
+      btn.textContent = "★ Đã lưu";
+      btn.classList.add("active");
+      showToast("★ Đã lưu câu vào mục ôn tập!");
+    }
+    saveState();
+    renderSubList();
+  };
+
+  renderVideoList();
+</script>
+</body>
+</html>
