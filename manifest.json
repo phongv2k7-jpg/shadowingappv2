@@ -1,0 +1,25 @@
+{
+  "name": "ShadowTube AI",
+  "short_name": "ShadowTube",
+  "description": "Ứng dụng luyện Shadowing tiếng Anh với YouTube",
+  "start_url": "/shadowingappv2/",
+  "scope": "/shadowingappv2/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f0f13",
+  "theme_color": "#0f0f13",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3845/3845873.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3845/3845873.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
